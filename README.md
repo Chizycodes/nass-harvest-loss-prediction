@@ -1,48 +1,48 @@
 # Predicting Harvest and Post-Harvest Crop Loss in Nigeria
 
-## Overview
+## Introduction
 
-This project uses Nigeria’s National Agricultural Sample Survey (NASS) 2023 to predict whether a household reported harvest or post-harvest loss for a crop during the main agricultural season.
+Nigeria’s National Agricultural Sample Survey (NASS) 2023 has been used to predict whether households reported harvest or post-harvest losses for a crop during the main agricultural season.
 
-**Research question:** How well can crop, location, household, and farm characteristics predict reported crop loss?
+**Research question:** How well can crop, location, household and farm variables predict reported crop losses?
 
-The project also investigates whether adding household and farm information improves predictions beyond using crop and location alone.
+This project also analyses whether household and farm variables improve prediction compared with using crop and location variables only.
 
-## Dataset
+## Data
 
-### Data origin and selection
+### Source and selection
 
-The data was downloaded from the National Bureau of Statistics (NBS), Nigeria, through its official microdata catalogue:
+I obtained the data from the National Bureau of Statistics (NBS) of Nigeria via its microdata catalogue. The relevant entry is:
 
-[NASS 2023 study description and data access](https://microdata.nigerianstat.gov.ng/index.php/catalog/173/study-description)
+[NASS 2023 description and data access](https://microdata.nigerianstat.gov.ng/index.php/catalog/173/study-description)
 
-- **Survey:** National Agricultural Sample Survey 2023
-- **Reference ID:** NGA-NBS-NASS-2023-v01
-- **File format:** Stata (`.dta`)
-- **Download date:** October 3, 2026
-- **Local storage:** `data/raw/`
+- **Study name:** National Agricultural Sample Survey 2023
+- **Study reference:** NGA-NBS-NASS-2023-v01
+- **File type:** Stata (`.dta`)
+- **Downloaded on:** 3 October 2026
+- **Stored in:** `data/raw/`
 
-This dataset was selected because it contains a direct question about reported crop loss alongside crop, location, household, and farm characteristics. Shared identifiers allow information from the household, plot, crop, and harvest tables to be connected.
+The data contains a direct question about reported crop loss alongside suitable predictor variables. Common keys also exist between the household, plot, crop and harvest tables, meaning that these tables can be merged.
 
-These features make it suitable for comparing predictions based on crop and location alone with predictions using additional household and farm information. The investigation focuses on the main agricultural season to keep the scope consistent and manageable.
+This enables analysis of how including household and farm variables affects prediction beyond using crop and location variables alone. Analysis has been limited to the main agricultural season to keep the scope consistent and manageable.
 
-The survey contains 21 Stata files. This investigation uses four:
+There are 21 `.dta` files for this survey. For this analysis, I have used four:
 
-| File | Information used |
-| --- | --- |
+| File | Used for |
+|---|---|
 | `1_households.dta` | Farm record-keeping and listed plot count |
 | `3_Plot_mainSeason.dta` | Land tenure and irrigation infrastructure |
-| `4_Crop_mainSeason.dta` | Crop, plot identifiers, and planted area |
-| `5_Harvest_mainSeason.dta` | Reported loss, crop, location, and household identifiers |
+| `4_Crop_mainSeason.dta` | Crop and plot identifiers, and planted area |
+| `5_Harvest_mainSeason.dta` | Reported losses, crop, location and household identifiers |
 
-The modelling table contains **334,133 household-crop records** from **116,406 households**. A household can appear in several records.
+The modelling data comprises **334,133 household-crop entries** relating to **116,406 households**. Multiple entries can exist for one household.
 
-The target, `s01b_q11`, records whether losses occurred during or after harvest, post-harvest activities, transport, or storage. It is encoded as:
+The `s01b_q11` variable indicates whether households reported losses during or after harvest, including post-harvest activities, transport and storage. For modelling, the responses are encoded as:
 
 - **0:** No reported loss
 - **1:** Reported loss
 
-Loss was reported for **11.51%** of records.
+**11.51%** of entries indicated reported crop losses.
 
 ## Project structure
 
@@ -60,123 +60,108 @@ nass-postharvest-project/
 ├── outputs/
 └── references/
     ├── documentation.pdf
-    └── DS mini-project assignment.pdf
 ```
 
-## Notebook workflow
+## Notebook sequence
 
-Run the notebooks in this order:
+Execute the notebooks in the given sequence:
 
-| Notebook | Purpose |
-| --- | --- |
-| [01: Data exploration](notebooks/01_data_exploration.ipynb) | Define the goal, inspect the target, understand the source tables, and identify candidate predictors |
-| [02: Data preparation](notebooks/02_data_preparation.ipynb) | Validate source data, aggregate plot information, join tables, and save the modelling dataset |
-| [03: Modelling and evaluation](notebooks/03_modelling_evaluation.ipynb) | Build models, perform grouped validation, evaluate the selected model, and discuss findings and limitations |
+| Notebook | Function |
+|---|---|
+| [01: Data exploration](notebooks/01_data_exploration.ipynb) | Establish aims, analyse the outcome variable and examine source tables to determine potential predictors |
+| [02: Data preparation](notebooks/02_data_preparation.ipynb) | Check source data quality, summarise plot information, merge tables and output modelling data |
+| [03: Modelling and evaluation](notebooks/03_modelling_evaluation.ipynb) | Build models, perform grouped validation and assess the selected model. Commentary and analysis of findings and limitations are also provided |
 
-Together, these notebooks cover the five required lifecycle stages: goal definition, data management, modelling, validation, and analysis.
+Together, these notebooks address all five required project phases: goal, data handling, modelling, validation and analysis.
 
-## Methods
+## Methodology
 
-Plot characteristics are joined to crop-plot records and then summarised to household-crop level. These summaries and household characteristics are attached to the harvest table.
+Plot data is merged with crop-plot data and then summarised to household-crop level. These summaries and household variables are then merged with the harvest table.
 
-The models compared are:
+Five models were compared:
 
-- A majority-class dummy benchmark
+- Simple majority-class dummy model
 - Logistic regression
-- Class-balanced logistic regression
-- Class-balanced random forest
+- Balanced logistic regression
+- Balanced random forest
 - Random forest with tuned tree depth and minimum leaf size
 
-Approximately 20% of households are reserved for final testing. Five-fold grouped cross-validation is used within the training set, keeping each household’s records together.
+Around 20% of households are held back for final model testing. Five-fold grouped cross-validation is used within the training data. Grouping by household keeps each household’s entries together, both when separating the final test set and when creating validation folds.
 
-Categorical predictors are one-hot encoded. Numeric predictors are scaled for logistic regression. Learned preprocessing is fitted inside each modelling pipeline.
+Categorical variables are one-hot encoded. Numerical variables are standardised for logistic regression. Learned preprocessing is fitted within each modelling pipeline, using only the fitting data in each cross-validation fold.
 
-Models are selected using mean validation F1, with precision, recall, and accuracy also reported. F1 gives precision and recall equal importance while focusing on the loss class.
+Average validation F1-score is used to choose the best model among those tested. Alongside this, precision, recall and accuracy are analysed. The F1-score gives precision and recall equal importance for the loss class.
 
-Household IDs and survey weights are excluded from predictors. The reported performance scores are unweighted.
+Household identifiers and survey weights are not used as predictors. The reported performance metrics are also unweighted.
 
-## Main results
+## Key findings
 
-The tuned balanced random forest achieved the highest mean validation F1 among the tested approaches. Its selected settings were:
+The tuned balanced random forest model achieved the highest average validation F1-score among the tested models. Tuning was carried out using the full predictor set, and the selected model settings were:
 
-- 200 trees
-- Maximum depth: 25
-- Minimum records per leaf: 10
-- Balanced class weights
+- **Number of trees:** 200
+- **Maximum depth:** 25
+- **Minimum leaf size:** 10
+- **Class weights:** Balanced
 
-| Metric | Validation mean | Final test |
-| --- | ---: | ---: |
+| Metric | Mean validation | Final test |
+|---|---:|---:|
 | Accuracy | 0.707 | 0.712 |
 | Precision | 0.233 | 0.239 |
 | Recall | 0.674 | 0.688 |
 | F1-score | 0.346 | 0.355 |
 
-The model detected **68.8% of actual loss records**, but **76.1% of its loss alerts were false alarms**.
+Whilst the model successfully identified **68.8% of reported-loss entries**, **76.1% of its loss alerts were incorrect**, representing false positives.
 
-Adding household and farm predictors increased validation F1 from **0.307 to 0.346** under the selected forest settings. These settings were selected using the full predictor set, not tuned separately for each predictor set.
+Including household and farm predictor variables improved model performance, increasing average validation F1-score from **0.307 to 0.346** under the selected forest settings. These settings were selected using the full predictor set and were not tuned separately for each predictor subset.
 
-Permutation importance showed that the model relied most strongly on **state**, followed by **crop planted area**.
+Permutation importance analysis revealed that the model relied most strongly on **state**, followed by **crop planted area**.
 
 ## Limitations
 
-- The target measures reported loss and may contain reporting errors.
-- The data covers one survey year; performance in future years or completely new states has not been tested.
-- Before-harvest availability of all predictors has not been confirmed, so this is not yet a validated before-harvest forecasting system.
-- Performance differs across crops and zones.
-- Scores describe unweighted household-crop records and not national population estimates.
-- Predictive relationships and importance scores do not establish causes of crop loss.
+The outcome variable relates to household-reported losses, so these reports may contain inaccuracies.
 
-The model provides some useful predictive information, but frequent false alarms limit its suitability for costly interventions.
+Model performance varies by crop and zone.
 
-## Running the project
+Performance metrics describe unweighted household-crop entries and do not represent national population estimates.
 
-### 1. Open the project folder
+Predictive relationships and permutation importance do not establish the causes of crop losses.
 
-Open `nass-postharvest-project` as the workspace folder in VS Code.
+Although this model provides some useful predictive information, frequent false alarms limit its suitability for informing costly action.
 
-The included `.vscode/settings.json` configures notebooks to use the project root as their working directory. All data paths are relative to that root.
+## Executing the project
 
-### 2. Prepare the Python environment
+### 1. Set up the workspace
+
+Within VS Code, set the `nass-postharvest-project` folder as the workspace.
+
+The project’s `.vscode/settings.json` file specifies that notebooks should use the project root folder as their working directory. Consequently, all data file paths are relative to this folder.
+
+### 2. Set up the Python environment
 
 The notebooks record Python **3.12.7**.
 
-Install the following packages in the Python environment selected as your notebook kernel:
+Install the required packages in the Python environment corresponding to your notebook kernel:
 
 ```bash
-python -m pip install \
-  numpy==1.26.4 \
-  pandas==2.2.2 \
-  matplotlib==3.9.2 \
-  scikit-learn==1.5.1 \
-  ipykernel==6.28.0
+python -m pip install -r requirements.txt
 ```
 
-### 3. Add the source data
+### 3. Include the source data
 
-Place the original survey `.dta` files in `data/raw/`.
+Store the original survey `.dta` files in the `data/raw/` folder.
 
-Keep the original files unchanged. Notebook 02 creates the processed modelling table.
+Do not alter the original data. Notebook 02 produces the processed modelling data.
 
-### 4. Run the notebooks
+### 4. Execute the notebooks
 
-Select the appropriate Python kernel and run each notebook from top to bottom in this order:
+Choose an appropriate Python kernel, then execute each notebook from 01 to 03.
 
-1. `01_data_exploration.ipynb`
-2. `02_data_preparation.ipynb`
-3. `03_modelling_evaluation.ipynb`
+Provided their input files are available, each notebook can be executed independently. Notebook 03 requires the CSV file produced by notebook 02.
 
-Each notebook can run independently once its input files are available. Notebook 03 requires the CSV generated by notebook 02.
+Re-executing notebook 02 will overwrite `data/processed/modelling_data.csv`.
 
-Rerunning notebook 02 replaces `data/processed/modelling_data.csv`. Rerunning modelling cells trains fresh models and may take time.
+## Data source
 
-The random seed is set to **42**.
+National Bureau of Statistics, Nigeria. National Agricultural Sample Survey (NASS 2023)-v1.0.
 
-## Future work
-
-Possible extensions include adding predictors available before harvest, comparing additional models such as gradient boosting, investigating decision thresholds using training-data validation, and evaluating performance on another survey year.
-
-## Data source and citation
-
-National Bureau of Statistics, Nigeria, National Agricultural Sample Survey (NASS 2023)-v1.0.
-
-See the [survey documentation](references/documentation.pdf) for variable descriptions and dataset information.
+Details of variables and data can be found in the [survey documentation](references/documentation.pdf).
